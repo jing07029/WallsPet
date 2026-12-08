@@ -86,7 +86,9 @@ class GitMemoryStore:
                    GIT_TERMINAL_PROMPT="0")
         return subprocess.run(
             [self.git_bin, "-c", f"core.hooksPath={self.root / '.git' / 'no-hooks'}", *args],
-            cwd=self.root, env=env, capture_output=True, check=True, timeout=20,
+            cwd=self.root, env=env, stdin=subprocess.DEVNULL,
+            capture_output=True, check=True, timeout=20,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
 
     def _commit(self, message: str, *, allow_empty: bool = True) -> None:

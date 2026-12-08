@@ -666,3 +666,25 @@ def test_chat_uses_injected_monitor_capture_for_tool_followup(tmp_path, monkeypa
     assert captures == [engine.data_dir / "chat_images"]
     assert provider.calls[1][0][-1]["images"] == [image]
     assert Path(answer.image_paths[0]).name == "selected-monitor.jpg"
+
+
+def test_background_memory_git_never_creates_console(tmp_path, monkeypatch):
+    import os
+
+    monkeypatch.setattr("wallspet.ai.memory.shutil.which", lambda _: None)
+    store = GitMemoryStore(tmp_path)
+    store.git_bin = "git"
+    calls = []
+    def run(command, **kwargs):
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 0, stdout=b"", stderr=b"")
+    monkeypatch.setattr("wallspet.ai.memory.subprocess.run", run)
+    store._git("status", "--short")
+    _, options = calls[0]
+    assert options["stdin"] == subprocess.DEVNULL
+    assert options["capture_output"]
+    assert options["env"]["GIT_TERMINAL_PROMPT"] == "0"
+    if os.name == "nt":
+        assert options["creationflags"] & subprocess.CREATE_NO_WINDOW
+    else:
+        assert options["creationflags"] == 0
