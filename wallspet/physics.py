@@ -542,6 +542,7 @@ class WalkController:
                  speed: float = 85.0, seed: Optional[int] = 0) -> None:
         self.width, self.height, self.speed = width, height, max(0.0, speed)
         self.target_x: Optional[float] = None
+        self.explicit_target = False
         self.velocity = self.stride_phase = self.gait_blend = 0.0
         self.facing_sign = 1.0
         self._wait = 3.0
@@ -549,15 +550,17 @@ class WalkController:
 
     def set_target(self, x: float) -> None:
         self.target_x = x
+        self.explicit_target = True
         self._wait = 0.0
 
     def stop(self) -> None:
         self.target_x = None
+        self.explicit_target = False
         self.velocity = self.gait_blend = 0.0
         self._wait = 3.0
 
     def step(self, dt: float, x: float, y: float, work_areas: list[ScreenWorkArea],
-             enabled: bool = True) -> WalkStepResult:
+             enabled: bool = True, *, autonomous: bool = True) -> WalkStepResult:
         dt = _dt(dt)
         # Keep autonomous roaming on monitors that share the current floor height
         # so the pet never walks off a taskbar onto mid-air on an unequal-height display.
@@ -571,9 +574,11 @@ class WalkController:
         spans = _axis_ranges(roam_areas, y, self.height, self.width, True)
         span = next(((a, b) for a, b in spans if a - 1e-6 <= x <= b + 1e-6), None)
         allowed = enabled and span is not None and self.speed > 0
-        if not enabled:
+        # Temporary motion blockers pause a requested destination. Only
+        # autonomous targets are discarded when roaming is disabled.
+        if (not enabled or not autonomous) and not self.explicit_target:
             self.target_x = None
-        if allowed and self.target_x is None:
+        if allowed and self.target_x is None and autonomous:
             self._wait -= dt
             if self._wait <= 0 and span[1] - span[0] > 30:
                 self.target_x = self._random.uniform(*span)
@@ -584,6 +589,7 @@ class WalkController:
             desired = clamp(distance * 3.0, -self.speed, self.speed)
             if abs(distance) < 1.0 and abs(self.velocity) < 5.0:
                 self.target_x = None
+                self.explicit_target = False
                 self._wait = self._random.uniform(2.0, 6.0)
         self.velocity = damp_exp(self.velocity, desired, 7.0, dt)
         new_x = clamp(x + self.velocity * dt, *span) if allowed else x
@@ -615,7 +621,7 @@ _WORKING = {PetState.LISTENING, PetState.THINKING, PetState.READING, PetState.WR
             PetState.RUNNING, PetState.SEARCHING, PetState.DELEGATING, PetState.DRAWING,
             PetState.COMPACT, PetState.ASKING, PetState.BUSY_LEFT, PetState.BUSY_RIGHT,
             PetState.SWAMPED_LEFT, PetState.SWAMPED_RIGHT}
-_ROAMING = {PetState.IDLE, PetState.IDLE_2, PetState.IDLE_3, PetState.HUM, PetState.HAPPY}
+_ROAMING = {PetState.IDLE, PetState.IDLE_2, PetState.IDLE_3, PetState.HUM, PetState.HAPPY, PetState.TIRED}
 
 
 class PetPhysicsEngine:
@@ -715,8 +721,11 @@ class PetPhysicsEngine:
                 self.squash.trigger_stretch(0.08)
         target_area = active_work_area(*self._target, self.width, self.height, work_areas) if self.dragging else None
         self.x, self.y = _project(self.x, self.y, self.width, self.height, work_areas, target_area)
-        allowed = not self.dragging and not self.throw.active and self.dock.side == DockSide.NONE and state in _ROAMING and self.roaming_enabled
-        walk = self.walk.step(dt, self.x, self.y, work_areas, allowed)
+        autonomous = self.roaming_enabled and state in _ROAMING
+        requested = self.walk.explicit_target and state not in {PetState.SLEEPING, PetState.FLOAT}
+        allowed = (not self.dragging and not self.throw.active
+                   and self.dock.side == DockSide.NONE and (autonomous or requested))
+        walk = self.walk.step(dt, self.x, self.y, work_areas, allowed, autonomous=autonomous)
         self.x = walk.x
         self.throw.x, self.throw.y = self.x, self.y
         sx, sy = self.squash.step(dt)

@@ -678,3 +678,23 @@ def test_ai_screenshot_is_captured_on_gui_thread(app, scene, monkeypatch, tmp_pa
         assert image.getpixel((20,20))[2] >= 253
     assert images[0][1].is_file()
     assert not warnings
+
+
+def test_manual_roam_under_low_quota_and_disabled_auto_roam(app, scene, monkeypatch):
+    from wallspet.contracts import PetState
+    bridge, engine, warnings = scene
+    bridge.updateConfig({"window": {"roaming_enabled": False}})
+    bridge._work_areas = [ScreenWorkArea(0,0,0,1000,700,1)]
+    bridge.physics.x, bridge.physics.y = 200,700-bridge.bodyHeight
+    bridge._quota_snapshot = DualQuotaSnapshot(any_low=True)
+    bridge._override_state = None
+    monkeypatch.setattr("wallspet.bridge.random.uniform", lambda lo,hi: 650.)
+    bridge.triggerRoam()
+    assert bridge._effective_state(bridge._last_activity_ts) == PetState.TIRED
+    for _ in range(60):
+        bridge._last_tick_mono -= 1/60
+        bridge._on_frame_tick()
+    assert bridge.walking
+    assert bridge.physics.x > 240
+    assert not bridge.config.window.roaming_enabled
+    assert not warnings

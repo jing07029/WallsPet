@@ -800,9 +800,7 @@ class PetBridge(QObject):
                 tx = area.right - self.physics.width - 80.0
             else:
                 tx = area.left + (area.width - self.physics.width) * 0.5
-            self.physics.dock.undock()
-            self.physics.walk.set_target(tx)
-            self._last_activity_ts = time.monotonic()
+            self._begin_walk(tx)
         elif kind == "say":
             txt = str(action.get("text") or "")
             if txt:
@@ -1275,13 +1273,20 @@ class PetBridge(QObject):
             self._show_bubble("反——重——力——喵～✦", duration_sec=3.5)
         self.visualChanged.emit()
 
+    def _begin_walk(self, target: float) -> None:
+        self._last_activity_ts = time.monotonic()
+        self._sleeping = False
+        self._floating = False
+        self._override_state = None
+        self.physics.dock.undock()
+        self.physics.walk.set_target(target)
+        self.visualChanged.emit()
+
     @Slot()
     def triggerRoam(self) -> None:
-        self._last_activity_ts = time.monotonic()
-        self.physics.dock.undock()
         area = self._current_screen_area()
         target = random.uniform(area.left + 80.0, max(area.left + 120.0, area.right - self.physics.width - 80.0))
-        self.physics.walk.set_target(target)
+        self._begin_walk(target)
 
     @Slot()
     def resetPosition(self) -> None:

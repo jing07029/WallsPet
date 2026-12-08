@@ -606,3 +606,58 @@ def test_drag_crosses_height_offset_without_getting_trapped(source_index, target
         engine.step(1/60, PetState.IDLE, areas)
     assert engine.x == pytest.approx(tx, abs=.1)
     assert engine.y == pytest.approx(ty, abs=.1)
+
+
+@pytest.mark.parametrize("autonomous", [True, False])
+def test_explicit_walk_works_while_tired(autonomous):
+    engine = PetPhysicsEngine(200,500,100,100)
+    engine.roaming_enabled = autonomous
+    engine.walk.set_target(600)
+    for _ in range(60):
+        frame = engine.step(1/60, PetState.TIRED, [AREA])
+    assert frame.walking
+    assert frame.x > 240
+
+
+def test_explicit_walk_finishes_without_enabling_autonomous_roaming():
+    engine = PetPhysicsEngine(200,500,100,100)
+    engine.roaming_enabled = False
+    engine.walk.set_target(350)
+    for _ in range(500):
+        frame = engine.step(1/60, PetState.TIRED, [AREA])
+    assert frame.x == pytest.approx(350, abs=1)
+    stopped_x = frame.x
+    for _ in range(500):
+        frame = engine.step(1/60, PetState.TIRED, [AREA])
+    assert frame.x == stopped_x
+    assert not frame.walking and engine.walk.target_x is None
+    assert not engine.roaming_enabled
+
+
+def test_tired_pet_can_roam_automatically_when_enabled():
+    engine = PetPhysicsEngine(200,500,100,100)
+    for _ in range(300):
+        frame = engine.step(1/60, PetState.TIRED, [AREA])
+    assert frame.walking and frame.x != 200
+
+
+@pytest.mark.parametrize("paused_state", [PetState.SLEEPING, PetState.FLOAT])
+def test_explicit_walk_pauses_until_physical_state_allows_it(paused_state):
+    engine = PetPhysicsEngine(200,500,100,100)
+    engine.roaming_enabled = False
+    engine.walk.set_target(600)
+    for _ in range(60):
+        frame = engine.step(1/60, paused_state, [AREA])
+    assert frame.x == 200 and not frame.walking
+    assert engine.walk.target_x == 600
+    for _ in range(60):
+        frame = engine.step(1/60, PetState.TIRED, [AREA])
+    assert frame.walking and frame.x > 240
+
+
+def test_drag_cancels_explicit_walk():
+    engine = PetPhysicsEngine(200,500,100,100)
+    engine.walk.set_target(600)
+    engine.begin_drag(210,510)
+    assert engine.walk.target_x is None
+    assert not engine.walk.explicit_target
