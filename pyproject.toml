@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wallspet"
+version = "0.1.0"
+description = "Gemini-chan PySide6/QtQuick AI Desktop Pet with DSH physics, Coopanion-style GPT/Gemini AI & Git memory, and CrossPet-style Agent monitoring & dual Gemini/GPT quota supervision."
+requires-python = ">=3.11"
+dependencies = [
+    "PySide6>=6.8",
+    "httpx>=0.27",
+    "Pillow>=10.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["wallspet*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
