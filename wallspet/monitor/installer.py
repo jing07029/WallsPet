@@ -37,6 +37,9 @@ class HookInstaller:
         except ValueError:
             tokens = command.split()
         expected = cls._script_path().as_posix().lower()
+        if (tokens and Path(tokens[0].replace("\\", "/")).name.lower() == "wallspet.exe"
+                and "--hook" in tokens):
+            return True
         for tok in tokens:
             norm = tok.strip('"').strip("'").replace("\\", "/").lower()
             if norm == expected or norm.endswith("/wallspet/monitor/hook_script.py"):
@@ -95,7 +98,8 @@ class HookInstaller:
         script = Path(__file__).with_name("hook_script.py").resolve().as_posix()
         python = Path(sys.executable).as_posix()
         for event in EVENTS:
-            parts = [python, script, target, event]
+            parts = ([python, "--hook", target, event] if getattr(sys, "frozen", False)
+                     else [python, script, target, event])
             command = (" ".join('"' + part + '"' for part in parts) if os.name == "nt"
                        else shlex.join(parts))
             entries = hooks.setdefault(event, [])

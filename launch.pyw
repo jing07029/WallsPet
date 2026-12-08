@@ -6,7 +6,11 @@ import traceback
 
 
 def launch():
-    root = Path(__file__).resolve().parent
+    if len(sys.argv) > 1 and sys.argv[1] == "--hook":
+        from wallspet.monitor.hook_script import main
+        return main(sys.argv[2:])
+    from wallspet.runtime import application_root
+    root = application_root()
     os.chdir(root)
     sys.path.insert(0, str(root))
     try:

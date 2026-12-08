@@ -1,25 +1,30 @@
-# Attribution & License Notice
+# 图片素材来源与许可
 
-WallsPet is an unofficial, non-commercial fan desktop companion project combining architectural ideas from three open-source desktop pet ecosystems and directly reusing Gemini-chan artwork without generating additional artwork.
+WallsPet 使用的角色图片、美术素材并非本项目原创。
 
-## Artwork Attribution (`assets/`) — CC BY-NC-SA 4.0
+## 来源
 
-All character artwork, chibi sprites, standard sprites, walk-rig parts, profile illustrations, and icons in `assets/` are directly reused from:
+`assets/` 中的角色立绘、Q 版表情、标准立绘、骨骼行走分层、档案插图与图标，直接复用自：
 
-- **Source Repository**: [xiaoxindada/GeminiDesktopPet](https://github.com/xiaoxindada/GeminiDesktopPet)
-- **Chibi Catgirl Sprites Origin**: [CrossPet (`lokicorvus/crosspet`)](https://github.com/lokicorvus/crosspet/tree/main/characters/gemini)
-- **Original Character Concept & Design**: **ZipZipPipe** (Bilibili) & [Gender Swap AI · Gemini Profile](https://genderswapai.com/zh-CN/ai-gijinka/gemini)
-- **License**: [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-  - Attribution required.
-  - Strictly **Non-Commercial** use only.
-  - Derivatives must be shared under **CC BY-NC-SA 4.0**.
+- 素材来源仓库：[xiaoxindada/GeminiDesktopPet](https://github.com/xiaoxindada/GeminiDesktopPet)
+- Q 版素材上游：[lokicorvus/crosspet — Gemini character](https://github.com/lokicorvus/crosspet/tree/main/characters/gemini)
+- 原始角色概念与设计署名：**ZipZipPipe**（Bilibili）、**[Gender Swap AI · Gemini](https://genderswapai.com/zh-CN/ai-gijinka/gemini)**
 
-## Architectural & Design Inspiration
+上游标准版补充动作采用 AI 辅助生成，是基于角色原案的衍生素材，并非原画师新增绘制；说明见上游 [CREDITS.md](https://github.com/xiaoxindada/GeminiDesktopPet/blob/main/CREDITS.md)。
 
-- **Animation & Physics Feel**: Inspired by [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) (MIT code) and `xiaoxindada/GeminiDesktopPet` (C∞ walk-rig kinematics & low-ghosting dual-slot crossfade).
-- **Agent Monitoring & Quota Probes**: Inspired by [lokicorvus/crosspet](https://github.com/lokicorvus/crosspet) (MIT code).
-- **AI Companion & File-Backed Git Memory Concept**: Clean-room Python re-implementation inspired by the UX design of [Pal-AI-Lab/Coopanion](https://github.com/Pal-AI-Lab/Coopanion) (no AGPL source code or excluded figure packs copied).
+WallsPet 没有额外生成新的角色美术。角色图片的原始署名和许可随本项目及发行包保留。
 
-## Trademarks
+## 许可
 
-"Gemini", "Google", "Antigravity", "GPT", "ChatGPT", "OpenAI", and "Codex" are trademarks of their respective owners. WallsPet is not affiliated with or endorsed by Google LLC or OpenAI.
+上述图片素材遵循 **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International（CC BY-NC-SA 4.0）**。
+
+- 需要保留原作者与素材来源署名。
+- 仅限非商业性使用。
+- 改编素材须按相同许可共享。
+- [许可说明](https://creativecommons.org/licenses/by-nc-sa/4.0/) · [完整许可正文](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode)
+
+图片许可不表示上游作者为本项目背书，也不改变其他依赖自身的许可。
+
+## 商标
+
+Gemini、Google、GPT、ChatGPT、OpenAI、Codex、Antigravity 等名称及商标归其各自所有者所有。WallsPet 是非官方桌面伴侣，与这些商标所有者没有隶属关系。

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "wallspet"
 version = "0.1.0"
-description = "Gemini-chan PySide6/QtQuick AI Desktop Pet with DSH physics, Coopanion-style GPT/Gemini AI & Git memory, and CrossPet-style Agent monitoring & dual Gemini/GPT quota supervision."
+description = "Windows desktop companion with GPT/Gemini chat, multi-monitor physics, agent status, quota monitoring, and local memory."
 requires-python = ">=3.11"
 dependencies = [
     "PySide6>=6.8",
@@ -17,6 +17,9 @@ dependencies = [
 dev = [
     "pytest>=8.0",
 ]
+build = [
+    "pyinstaller>=6.16,<7",
+]
 
 [tool.setuptools.packages.find]
 include = ["wallspet*"]
@@ -25,3 +28,6 @@ include = ["wallspet*"]
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.setuptools.package-data]
+wallspet = ["qml/*.qml"]

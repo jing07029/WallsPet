@@ -634,11 +634,24 @@ def test_explicit_walk_finishes_without_enabling_autonomous_roaming():
     assert not engine.roaming_enabled
 
 
-def test_tired_pet_can_roam_automatically_when_enabled():
+def test_tired_pet_does_not_start_autonomous_walk():
     engine = PetPhysicsEngine(200,500,100,100)
+    for _ in range(1200):
+        frame = engine.step(1/60, PetState.TIRED, [AREA])
+        assert not frame.walking and frame.x == 200
+    assert engine.walk.target_x is None
+
+
+def test_becoming_tired_stops_existing_autonomous_walk():
+    engine = PetPhysicsEngine(200,500,100,100)
+    for _ in range(200):
+        frame = engine.step(1/60, PetState.IDLE, [AREA])
+    assert frame.walking
+    position = frame.x
     for _ in range(300):
         frame = engine.step(1/60, PetState.TIRED, [AREA])
-    assert frame.walking and frame.x != 200
+        assert not frame.walking and frame.x == position
+    assert engine.walk.target_x is None
 
 
 @pytest.mark.parametrize("paused_state", [PetState.SLEEPING, PetState.FLOAT])

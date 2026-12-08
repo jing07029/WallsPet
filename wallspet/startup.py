@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from wallspet.runtime import application_root, resource_root
+
 if os.name == "nt":
     import winreg
 else:
@@ -16,11 +18,12 @@ RUN_NAME = "WallsPet"
 
 
 class StartupManager:
-    def __init__(self, root=None, executable=None, registry=None):
-        self.root = Path(root) if root is not None else Path(__file__).resolve().parent.parent
+    def __init__(self, root=None, executable=None, registry=None, *, frozen=None):
+        self.frozen = bool(getattr(sys, "frozen", False)) if frozen is None else bool(frozen)
+        self.root = Path(root) if root is not None else application_root()
         executable = Path(executable or sys.executable)
         windowless = executable.with_name("pythonw.exe")
-        self.executable = windowless if windowless.is_file() else executable
+        self.executable = windowless if not self.frozen and windowless.is_file() else executable
         self.registry = registry if registry is not None else winreg
 
     @property
@@ -28,10 +31,13 @@ class StartupManager:
         return self.registry is not None
 
     def command(self, startup=False):
-        args = [str(self.executable), str(self.root / "launch.pyw")]
+        args = [str(self.executable)] + self.launch_arguments()
         if startup:
             args.append("--startup")
         return subprocess.list2cmdline(args)
+
+    def launch_arguments(self):
+        return [] if self.frozen else [str(self.root / "launch.pyw")]
 
     def is_enabled(self):
         if not self.supported:
@@ -47,8 +53,8 @@ class StartupManager:
         if not self.supported:
             raise OSError("开机自启目前仅支持 Windows")
         if enabled:
-            if not self.executable.is_file() or not (self.root / "launch.pyw").is_file():
-                raise FileNotFoundError("启动入口或 Python 环境不存在，请重新运行 setup_windows.py")
+            if not self.executable.is_file() or (not self.frozen and not (self.root / "launch.pyw").is_file()):
+                raise FileNotFoundError("启动入口不存在，请重新解压发行包或重新设置源码启动入口")
             command = self.command(startup=True)
             if len(command) > 260:
                 raise OSError("启动路径过长，请将项目移到较短的目录")
@@ -70,9 +76,9 @@ class StartupManager:
         env = os.environ.copy()
         env.update({"WALLSPET_LINK_PATH": str(destination or ""),
                     "WALLSPET_LINK_TARGET": str(self.executable),
-                    "WALLSPET_LINK_ARGS": subprocess.list2cmdline([str(self.root / "launch.pyw")]),
+                    "WALLSPET_LINK_ARGS": subprocess.list2cmdline(self.launch_arguments()),
                     "WALLSPET_LINK_ROOT": str(self.root),
-                    "WALLSPET_LINK_ICON": str(self.root / "assets" / "AppIcon.ico")})
+                    "WALLSPET_LINK_ICON": str(self.executable if self.frozen else resource_root() / "assets" / "AppIcon.ico")})
         # Paths travel as environment data, never as interpolated PowerShell code.
         script = '''$ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new()

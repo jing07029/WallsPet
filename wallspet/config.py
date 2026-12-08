@@ -9,7 +9,10 @@ from pathlib import Path
 from typing import Any, Optional
 
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+from wallspet.runtime import resource_root
+
+
+REPO_ROOT = resource_root()
 ASSETS_DIR = REPO_ROOT / "assets"
 
 

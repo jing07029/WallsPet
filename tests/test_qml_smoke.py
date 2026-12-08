@@ -698,3 +698,31 @@ def test_manual_roam_under_low_quota_and_disabled_auto_roam(app, scene, monkeypa
     assert bridge.physics.x > 240
     assert not bridge.config.window.roaming_enabled
     assert not warnings
+
+
+@pytest.mark.parametrize("style", ["chibi", "standard"])
+@pytest.mark.parametrize("direction", [-1, 1])
+def test_walking_art_faces_actual_movement(app, scene, style, direction):
+    from PySide6.QtCore import QObject
+
+    bridge, engine, warnings = scene
+    pet = engine.rootObjects()[0]
+    bridge.updateConfig({"window": {"style_mode": style, "roaming_enabled": False}})
+    bridge._work_areas = [ScreenWorkArea(0,0,0,1600,900,1)]
+    bridge._quota_snapshot = DualQuotaSnapshot(any_low=True)
+    bridge._override_state = None
+    bridge.physics.x, bridge.physics.y = 800,900-bridge.bodyHeight
+    bridge.physics.walk.set_target(800+direction*300)
+    for _ in range(60):
+        bridge._last_tick_mono -= 1/60
+        bridge._on_frame_tick()
+    app.processEvents()
+    assert bridge.walking
+    assert (bridge.physics.x-800)*direction > 40
+    assert bridge.facingSign == direction
+    scale = pet.findChild(QObject, "spriteScale")
+    assert scale is not None
+    # Both bundled walking rigs face LEFT in their original pixels. Moving
+    # right must mirror them; moving left must preserve their orientation.
+    assert scale.property("xScale") * (-direction) > 0
+    assert not warnings

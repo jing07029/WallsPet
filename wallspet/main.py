@@ -15,6 +15,7 @@ from wallspet.bridge import PetBridge
 from wallspet.rendering import configure_rendering
 from wallspet.config import resolve_data_dir
 from wallspet.single_instance import SingleInstance
+from wallspet.runtime import resource_root
 
 
 def run_app(argv=None) -> int:
@@ -27,7 +28,7 @@ def run_app(argv=None) -> int:
         app = QApplication(list(sys.argv if argv is None else argv))
     app.setApplicationName("WallsPet")
     app.setQuitOnLastWindowClosed(False)
-    root = Path(__file__).resolve().parent.parent
+    root = resource_root()
     icon_path = root / "assets" / "AppIcon.png"
     icon = QIcon(str(icon_path)) if icon_path.is_file() else QIcon()
     if not icon.isNull():

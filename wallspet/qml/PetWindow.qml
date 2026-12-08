@@ -97,7 +97,8 @@ Window {
                 transform: [
                     Translate { x: petBridge.transX; y: petBridge.transY },
                     Rotation { origin.x: sprite.width * petBridge.spriteAnchorX; origin.y: sprite.height; angle: petBridge.dockedSide === "none" ? petBridge.angle : 0 },
-                    Scale { origin.x: sprite.width * petBridge.spriteAnchorX; origin.y: sprite.height; xScale: (petBridge.dockedSide === "none" ? petBridge.facingSign : 1.0) * petBridge.scaleX; yScale: petBridge.scaleY }
+                    // Both walking rigs face left in their original artwork.
+                    Scale { objectName: "spriteScale"; origin.x: sprite.width * petBridge.spriteAnchorX; origin.y: sprite.height; xScale: (petBridge.dockedSide === "none" ? petBridge.facingSign * (petBridge.walking ? -1.0 : 1.0) : 1.0) * petBridge.scaleX; yScale: petBridge.scaleY }
                 ]
                 Item {
                     anchors.fill: parent; visible: !petBridge.walking

@@ -119,7 +119,34 @@ def write_event(source, payload, explicit_event="", state_dir=None):
                 pass
 
 
+def _restore_pipe_streams():
+    # pythonw / the windowless bundle have no Python standard streams, even
+    # when an agent passed valid stdin/stdout pipes to the Windows process.
+    if os.name != "nt":
+        return
+    import ctypes
+    from ctypes import wintypes
+    import io
+    import msvcrt
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetStdHandle.argtypes = [wintypes.DWORD]
+    kernel.GetStdHandle.restype = wintypes.HANDLE
+    for name, code, flags, mode in (("stdin", -10, os.O_RDONLY, "r"),
+                                   ("stdout", -11, os.O_WRONLY, "w")):
+        if getattr(sys, name) is not None:
+            continue
+        try:
+            handle = kernel.GetStdHandle(code & 0xffffffff)
+            if handle in (None, 0, ctypes.c_void_p(-1).value):
+                raise OSError("No inherited pipe")
+            fd = msvcrt.open_osfhandle(handle, flags | os.O_BINARY)
+            setattr(sys, name, os.fdopen(fd, mode, encoding="utf-8"))
+        except OSError:
+            setattr(sys, name, io.StringIO())
+
+
 def main(argv=None):
+    _restore_pipe_streams()
     args = sys.argv[1:] if argv is None else argv
     try:
         try:

@@ -25,3 +25,6 @@ data/
 
 # Machine-specific launch shortcuts
 *.lnk
+
+# Isolated build environments
+.venv*/

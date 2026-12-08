@@ -621,7 +621,7 @@ _WORKING = {PetState.LISTENING, PetState.THINKING, PetState.READING, PetState.WR
             PetState.RUNNING, PetState.SEARCHING, PetState.DELEGATING, PetState.DRAWING,
             PetState.COMPACT, PetState.ASKING, PetState.BUSY_LEFT, PetState.BUSY_RIGHT,
             PetState.SWAMPED_LEFT, PetState.SWAMPED_RIGHT}
-_ROAMING = {PetState.IDLE, PetState.IDLE_2, PetState.IDLE_3, PetState.HUM, PetState.HAPPY, PetState.TIRED}
+_ROAMING = {PetState.IDLE, PetState.IDLE_2, PetState.IDLE_3, PetState.HUM, PetState.HAPPY}
 
 
 class PetPhysicsEngine:
