@@ -1,0 +1,75 @@
+{
+  "version": 2,
+  "width": 720,
+  "height": 480,
+  "baseline": 459,
+  "poses": {
+    "sleep_deep": {
+      "file": "sleep_deep.png",
+      "bounds": [
+        0.34305555555555556,
+        0.41458333333333336,
+        0.6569444444444444,
+        0.95625
+      ]
+    },
+    "edge_dock_left": {
+      "file": "edge_dock_left.png",
+      "bounds": [
+        0.36666666666666664,
+        0.225,
+        0.5861111111111111,
+        0.95625
+      ]
+    },
+    "edge_dock_right": {
+      "file": "edge_dock_right.png",
+      "bounds": [
+        0.4305555555555556,
+        0.225,
+        0.6333333333333333,
+        0.95625
+      ]
+    },
+    "edge_peek_left": {
+      "file": "edge_peek_left.png",
+      "bounds": [
+        0.36666666666666664,
+        0.225,
+        0.625,
+        0.95625
+      ]
+    },
+    "edge_peek_right": {
+      "file": "edge_peek_right.png",
+      "bounds": [
+        0.37777777777777777,
+        0.225,
+        0.6333333333333333,
+        0.95625
+      ]
+    },
+    "edge_sleep_left": {
+      "file": "edge_sleep_left.png",
+      "bounds": [
+        0.36666666666666664,
+        0.225,
+        0.5861111111111111,
+        0.95625
+      ]
+    },
+    "edge_sleep_right": {
+      "file": "edge_sleep_right.png",
+      "bounds": [
+        0.4305555555555556,
+        0.225,
+        0.6333333333333333,
+        0.95625
+      ]
+    }
+  },
+  "edgeContact": {
+    "left": 264,
+    "right": 456
+  }
+}
