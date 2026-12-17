@@ -27,7 +27,13 @@
 
 主题启动器优先使用启动进程已有的代理变量。若变量缺失，启动器会读取当前 Windows 用户的 `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY` 和 `NO_PROXY`，并传给 Antigravity。
 
-## 启动、停止与开机自启
+## 随 Antigravity 启动
+
+在桌宠「设置」里打开「随 Antigravity 启动」。从当前用户的桌面或开始菜单打开 Antigravity 时，桌宠会一同启动，并按「主题」里的选择加载壁纸。重复打开会复用后台服务。已从其他入口打开的窗口，需要先保存工作并完全退出，再用上述快捷方式打开。
+
+开关仅关联当前用户指向 Antigravity.exe 且没有额外参数的标准快捷方式。直接运行 exe、命令行和单独固定的任务栏图标可能绕过联动。原快捷方式保存在 `%LOCALAPPDATA%\WallsPet\AntigravityShortcuts`。移动或删除项目之前，请关闭开关还原快捷方式。也可以在 `gemini-loop` 目录运行 `powershell -ExecutionPolicy Bypass -File .\windows-agy-startup.ps1 -Action Disable`。
+
+## 手动启动、停止与开机自启
 
 1. 双击 gemini-loop/start-windows.bat，启动本地服务并以主题模式启动/重启 Antigravity。
 2. 如需开机自启，在 gemini-loop 目录运行：

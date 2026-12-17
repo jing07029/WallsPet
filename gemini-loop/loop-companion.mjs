@@ -222,10 +222,11 @@ function buildQuotaPayload(lang = currentPrefs.language || 'zh-CN') {
   const nowSec = Date.now() / 1000;
   const qt = (key) => I18N.t(lang, 'quotaSrv.' + key);
   const windowLabel = (win) => win === 'weekly' ? qt('weekly') : win === 'daily' ? qt('daily') : I18N.t(lang, 'quotaSrv.hours', { n: parseInt(win, 10) || 5 });
+  const windowOrder = (win) => win === 'weekly' ? 2 : win === 'daily' ? 1 : 0;
   const decorate = (provider) => ({
     ...provider,
     note: provider.source === 'stale' ? formatStaleNote(provider.updatedAt, lang) : '',
-    bars: provider.bars.map(bar => ({ ...bar, name: bar.group + ' ' + windowLabel(bar.window), pct: bar.leftPct, reset: formatResetText(bar.resetAt, nowSec, lang), stale: provider.source === 'stale', note: provider.source === 'stale' ? formatStaleNote(provider.updatedAt, lang) : '' })),
+    bars: [...provider.bars].sort((a, b) => windowOrder(a.window) - windowOrder(b.window)).map(bar => ({ ...bar, name: bar.group + ' ' + windowLabel(bar.window), pct: bar.leftPct, reset: formatResetText(bar.resetAt, nowSec, lang), stale: provider.source === 'stale', note: provider.source === 'stale' ? formatStaleNote(provider.updatedAt, lang) : '' })),
   });
   const gemini = decorate(snap.gemini), gpt = decorate(snap.gpt);
   const providers = [gemini, gpt], available = providers.filter(p => p.available);
@@ -538,6 +539,48 @@ async function pushThemeMaterialToAntigravity(prefs) {
   );
 }
 
+let agyShortcutUpdate = null;
+
+async function handleAgyStartup(req, res) {
+  function reply(status, data) {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(data));
+  }
+
+  if (!IS_WIN) return reply(404, { error: "windows_only" });
+  const host = req.headers.host;
+  const localHost = host === `127.0.0.1:${PORT}` || host === `localhost:${PORT}`;
+  if (!localHost || ((req.method === "POST" || req.headers.origin) && req.headers.origin !== `http://${host}`)) {
+    return reply(403, { error: "local_origin_required" });
+  }
+
+  let action = "Status";
+  if (req.method === "POST") {
+    const body = await readJsonBody(req);
+    if (typeof body?.enabled !== "boolean") return reply(400, { error: "invalid_enabled" });
+    if (agyShortcutUpdate) return reply(409, { error: "update_in_progress" });
+    action = body.enabled ? "Enable" : "Disable";
+  } else if (req.method !== "GET") {
+    return reply(405, { error: "method_not_allowed" });
+  }
+
+  try {
+    const request = agyShortcutUpdate || execFileAsync("powershell.exe", [
+      "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
+      path.join(BASE_DIR, "windows-agy-startup.ps1"), "-Action", action,
+    ], { windowsHide: true, timeout: 15000 });
+    if (action !== "Status") agyShortcutUpdate = request;
+    const { stdout } = await request;
+    const result = JSON.parse(stdout);
+    reply(200, result);
+  } catch (err) {
+    console.error("[loop-companion] Antigravity shortcut operation failed:", err.message);
+    reply(500, { error: "shortcut_update_failed" });
+  } finally {
+    if (action !== "Status") agyShortcutUpdate = null;
+  }
+}
+
 function createHttpServer() {
   const server = http.createServer(async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -552,6 +595,9 @@ function createHttpServer() {
     }
 
     const reqUrl = new URL(req.url || "/", `http://127.0.0.1:${PORT}`);
+    if (reqUrl.pathname === "/api/agy-startup") {
+      return handleAgyStartup(req, res);
+    }
     if (reqUrl.pathname === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
@@ -1097,6 +1143,9 @@ function createHttpServer() {
   activeServer = server;
   server.listen(PORT, "127.0.0.1", () => {
     console.log(`[loop-companion] HTTP asset server v${VERSION} listening on http://127.0.0.1:${PORT}`);
+    if (IS_WIN && !USE_EMBEDDED_PET && currentPrefs.petVisible) {
+      ensureFloatingPetRunning().catch(() => {});
+    }
   });
   return server;
 }
@@ -5308,9 +5357,6 @@ function pollTranscriptTaskState() {
 }
 
 createHttpServer();
-if (!USE_EMBEDDED_PET && IS_WIN && currentPrefs.petVisible) {
-  ensureFloatingPetRunning().catch(() => {});
-}
 setInterval(() => {
   tick().catch(() => {});
 }, 3000);

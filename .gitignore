@@ -22,3 +22,7 @@ gemini-loop/custom-dialogues.json.tmp
 
 # Local browser test profiles and QA captures
 /work/
+
+# Local Windows launcher shortcuts
+*.lnk
+

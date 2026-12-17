@@ -288,6 +288,11 @@
       },
       set: {
         langLabel: "界面与对话语言",
+        agyStartup: "随 Antigravity 启动",
+        agyStartupHint: "从桌面或开始菜单打开时，同步启动桌宠并加载壁纸。",
+        agyStartupUnavailable: "未找到标准快捷方式，可用 start-windows.bat 启动。",
+        agyStartupPartial: "部分入口已变更，关闭再开启可重新关联。",
+        agyStartupError: "无法更新快捷方式，请重新打开设置并重试。",
 
         quotaTitle: "Gemini + GPT 双额度", remaining: "剩余 {n}%", quotaResetAt: "重置 {time}",
 
@@ -463,6 +468,11 @@
       },
       set: {
         langLabel: "Language / 语言",
+        agyStartup: "Start with Antigravity",
+        agyStartupHint: "Launch the pet and wallpaper from desktop or Start menu shortcuts.",
+        agyStartupUnavailable: "No standard shortcut found. Use start-windows.bat.",
+        agyStartupPartial: "Some shortcuts changed. Switch off and on to reconnect them.",
+        agyStartupError: "Shortcut update failed. Reopen settings to retry.",
 
         quotaTitle: "Gemini + GPT Quotas", remaining: "{n}% Left", quotaResetAt: "Resets {time}",
 
@@ -638,6 +648,11 @@
       },
       set: {
         langLabel: "言語 / Language",
+        agyStartup: "Antigravity と一緒に起動",
+        agyStartupHint: "デスクトップまたはスタートメニューからペットと壁紙も起動します。",
+        agyStartupUnavailable: "標準ショートカットがありません。start-windows.bat で起動できます。",
+        agyStartupPartial: "一部のショートカットが変更されました。オフにしてから再度オンにしてください。",
+        agyStartupError: "ショートカットを更新できません。設定を開き直してお試しください。",
 
         quotaTitle: "Gemini + GPT 利用枠", remaining: "残り {n}%", quotaResetAt: "{time} に更新",
 
@@ -813,6 +828,11 @@
       },
       set: {
         langLabel: "언어 / Language",
+        agyStartup: "Antigravity와 함께 시작",
+        agyStartupHint: "바탕 화면이나 시작 메뉴에서 열면 펫과 배경화면도 시작됩니다.",
+        agyStartupUnavailable: "기본 바로가기가 없습니다. start-windows.bat로 실행하세요.",
+        agyStartupPartial: "일부 바로가기가 변경되었습니다. 껐다가 다시 켜세요.",
+        agyStartupError: "바로가기를 업데이트하지 못했습니다. 설정을 다시 열어 주세요.",
 
         quotaTitle: "Gemini + GPT 사용 한도", remaining: "{n}% 남음", quotaResetAt: "{time} 초기화",
 
@@ -884,6 +904,11 @@
   UI_BASE["zh-TW"] = deepConvertTrad(UI_BASE["zh-CN"]);
   UI_BASE["zh-TW"].docTitle = "{name}桌寵";
   UI_BASE["zh-TW"].set.langLabel = "介面與對話語言";
+  UI_BASE["zh-TW"].set.agyStartup = "隨 Antigravity 啟動";
+  UI_BASE["zh-TW"].set.agyStartupHint = "從桌面或開始功能表開啟時，同步啟動桌寵並載入桌布。";
+  UI_BASE["zh-TW"].set.agyStartupUnavailable = "找不到標準捷徑，可用 start-windows.bat 啟動。";
+  UI_BASE["zh-TW"].set.agyStartupPartial = "部分捷徑已變更，關閉再開啟可重新連結。";
+  UI_BASE["zh-TW"].set.agyStartupError = "無法更新捷徑，請重新開啟設定並再試一次。";
   UI_BASE["zh-TW"].specialActions = {
     "zerog": {
       "label": "失重浮空",

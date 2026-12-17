@@ -81,7 +81,7 @@ try {
     await sleep(550);
     assert.equal(await cdp.eval('petMetrics.draws'),staticDraws,'zero redraw while parked at '+side);
   }
-  await cdp.eval('applyWorkState("idle"); window.__petEdgeState({side:"none",clipping:false}); setCatHoverState(true); window.__petSetViewport({left:0,top:104,right:432,bottom:279}); showBubble("边缘气泡验证", "", 0); renderQuotaPill(window.displayQuotaFixture={gemini:{bars:[{leftPct:86,reset:"10:20"},{leftPct:42,reset:"20:10"}]},gpt:{bars:[{leftPct:76,reset:"12:05"}]}},0); fitChromeToViewport();');
+  await cdp.eval('applyWorkState("idle"); window.__petEdgeState({side:"none",clipping:false}); setCatHoverState(true); window.__petSetViewport({left:0,top:104,right:432,bottom:279}); showBubble("边缘气泡验证", "", 0); renderQuotaPill(window.displayQuotaFixture={gemini:{bars:[{window:"5h",leftPct:86,reset:"10:20"},{window:"weekly",leftPct:19,reset:"20:10"}]},gpt:{bars:[{window:"5h",leftPct:76,reset:"12:05"},{window:"weekly",leftPct:20,reset:"22:30"}]}},0); fitChromeToViewport();');
   await sleep(100);
   const chrome=await cdp.eval(`['pet-controls','pet-bubble','quota-pill'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {id,left:r.left,right:r.right,top:r.top,bottom:r.bottom};})`);
   for(const r of chrome){assert.ok(r.top>=104-1&&r.bottom<=279+1,JSON.stringify(r));assert.ok(r.left>=-1&&r.right<=433,JSON.stringify(r));}
@@ -116,7 +116,7 @@ try {
       onSameLine:Math.abs(pct.getBoundingClientRect().top-box.top)<=1, inside:box.right<=rowBox.right+1 };
   })`);
   assert.deepEqual(quotaRows.map(r=>r.provider),['gemini','gpt']);
-  assert.match(quotaRows[0].pct,/42%/);
+  assert.match(quotaRows[0].pct,/19%/);
   assert.match(quotaRows[0].reset,/20:10/);
   assert.match(quotaRows[1].pct,/76%/);
   assert.match(quotaRows[1].reset,/12:05/);
@@ -156,6 +156,17 @@ try {
   assert.ok(await cdp.eval('!!document.querySelector("[data-opt=edgeDockEnabled]")'));
   assert.equal((await cdp.eval('document.querySelectorAll("[data-sleep-after]").length')),3);
   await until(()=>cdp.eval('!!document.querySelector("[data-cmd=relaunch]")'),'wallpaper action in settings');
+  await cdp.eval('document.querySelector("[data-tab=shortcuts]").click(); updateCdpUi(false)');
+  assert.equal(await cdp.eval('qpBody.textContent.includes(tt("sc.disconnectedPort")) || !!qpBody.querySelector(".s-dot")'), false);
+  assert.ok(await cdp.eval('!!qpBody.querySelector("[data-cmd=hide]")'));
+  await cdp.eval('updateCdpUi(true)');
+  assert.ok(await cdp.eval('!!qpBody.querySelector(".s-dot.on")'));
+  await cdp.eval('updateCdpUi(false); document.querySelector("[data-tab=settings]").click()');
+  assert.ok(await cdp.eval('qpBody.textContent.includes(tt("sc.disconnectedPort"))'));
+  if (process.platform === 'win32') {
+    await until(()=>cdp.eval('!!document.querySelector("[data-agy-startup]") && !agyStartupBusy'), 'Windows startup switch');
+    assert.ok(await cdp.eval('!agyStartupError && typeof agyStartup?.enabled === "boolean"'));
+  }
   await cdp.eval(`(() => {
     const originalFetch = window.fetch.bind(window);
     window.wallpaperRelaunchClicks = 0;

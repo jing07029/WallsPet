@@ -1163,20 +1163,29 @@
       return new Intl.DateTimeFormat(curLang(), { ...date, hour:"2-digit", minute:"2-digit", hourCycle:"h23" }).format(reset);
     }
 
+    function pickQuickQuotaBar(bars) {
+      const valid = (Array.isArray(bars) ? bars : []).filter((item) => Number.isFinite(item?.leftPct));
+      if (!valid.length) return null;
+      const weekly = valid.find((item) => item.window === "weekly");
+      const fiveHour = valid.find((item) => item.window === "5h") || valid.find((item) => item.window && item.window !== "weekly");
+      if (weekly && weekly.leftPct < 20) return weekly;
+      if (fiveHour) return fiveHour;
+      if (weekly) return weekly;
+      return valid.reduce((lowest, item) => (!lowest || item.leftPct < lowest.leftPct ? item : lowest), null);
+    }
+
     function renderQuotaPill(data, durationMs = 5200) {
       if (IS_PANEL_VIEW || !data) return;
       quotaInfo = data;
       for (const row of quotaRows) {
         const provider = data[row.dataset.provider];
-        const bars = provider?.bars || [];
-        // Make the limiting window visible at a glance. The settings panel lists every window.
-        const bar = bars.reduce((lowest, item) => Number.isFinite(item.leftPct) &&
-          (!lowest || item.leftPct < lowest.leftPct) ? item : lowest, null);
+        const bar = pickQuickQuotaBar(provider?.bars);
         row.dataset.level = getQuotaLevel(bar?.leftPct);
+        row.dataset.window = bar?.window || "";
         row.querySelector(".q-remaining").textContent = bar ? tt("set.remaining", { n:Math.round(bar.leftPct) }) :
           tt(data.loading ? "set.refreshing" : "set.unavailableBadge");
         row.querySelector(".q-reset").textContent = bar ? tt("set.quotaResetAt", { time:quotaResetTime(bar) }) : "";
-        row.title = provider?.note || "";
+        row.title = [bar?.name, provider?.note].filter(Boolean).join(" · ");
       }
       quotaPill.classList.add("show");
       if (quotaPillTimer) clearTimeout(quotaPillTimer);
@@ -1252,8 +1261,12 @@
       lastFortuneText: "",
       equippedAcc: "none",
     };
-    let cdpConnected = true;
+    let cdpConnected = false;
     let relaunchPending = 0;
+    let windowsHost = false;
+    let agyStartup = null;
+    let agyStartupBusy = false;
+    let agyStartupError = false;
     let panelOpen = false;
     const requestedTab = new URLSearchParams(window.location.search).get("tab");
     const initTabParam = requestedTab === "care" ? "wardrobe" : requestedTab;
@@ -3542,6 +3555,42 @@
       return `<label class="mac-switch"><input type="checkbox" ${attr} ${checked ? "checked" : ""} /><span class="mac-slider"></span></label>`;
     }
 
+    async function syncAgyStartup(enabled) {
+      if (!windowsHost || agyStartupBusy) return;
+      agyStartupBusy = true;
+      agyStartupError = false;
+      const input = qpBody.querySelector("[data-agy-startup]");
+      if (input) input.disabled = true;
+      try {
+        const options = typeof enabled === "boolean"
+          ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }) }
+          : { cache: "no-store" };
+        const response = await fetch(`${BASE}/api/agy-startup`, options);
+        if (!response.ok) throw new Error("Shortcut update failed");
+        agyStartup = await response.json();
+      } catch {
+        agyStartupError = true;
+      } finally {
+        agyStartupBusy = false;
+        if (activeTab === "settings" && (IS_PANEL_VIEW || panelOpen)) renderQuickPanel();
+      }
+    }
+
+    function agyStartupRow() {
+      if (!windowsHost) return "";
+      let hint = "set.agyStartupHint";
+      if (agyStartupError) hint = "set.agyStartupError";
+      else if (agyStartup?.partial) hint = "set.agyStartupPartial";
+      else if (agyStartup?.available === false) hint = "set.agyStartupUnavailable";
+      const disabled = agyStartupBusy || !agyStartup?.available;
+      return `<div class="qp-row" style="gap:8px;">
+        <div><span id="agy-startup-label">${th("set.agyStartup")}</span>
+          <div id="agy-startup-hint" style="font-size:10px;color:var(--ink-muted);margin-top:3px;" role="status">${th(hint)}</div>
+        </div>
+        ${switchHtml('data-agy-startup aria-labelledby="agy-startup-label" aria-describedby="agy-startup-hint"' + (disabled ? " disabled" : ""), agyStartup?.enabled)}
+      </div>`;
+    }
+
     let personaSnapshot = null, personaLoading = false, personaLoadFailed = false, personaLoadSeq = 0;
     let personaRenderedItem = null, personaRenderedLang = "";
     let personaBusy = false, personaMessage = "", personaNameDirty = false, personaNameDraft = "";
@@ -3688,7 +3737,6 @@
           </div>
         `;
       } else if (activeTab === "shortcuts") {
-        const curVer = appVersion;
         qpBody.innerHTML = `
           <div class="qp-grid">
             <button class="qp-card-btn" data-agv="new_chat" data-label="${th("sc.newChat")}">${ICONS.plus}<span>${th("sc.newChat")}</span></button>
@@ -3715,8 +3763,8 @@
               : `<button class="qp-chip ${prefs.boundToAgy === false ? "active" : ""}" data-cmd="toggle-detach" style="padding:2px 8px;font-size:10px;">${prefs.boundToAgy === false ? th("sc.freeDesktopOn") : th("sc.freeDesktopOff")}</button>`}
           </div>
           <div class="qp-status">
-            <span><span class="s-dot ${cdpConnected ? "on" : "off"}"></span>${cdpConnected ? th("sc.connectedVer", { v: curVer }) : th("sc.disconnectedPort")}</span>
-            <button class="qp-chip" data-cmd="hide">${th("sc.hidePet")}</button>
+            ${cdpConnected ? `<span><span class="s-dot on"></span>${th("sc.connectedVer", { v: appVersion })}</span>` : ""}
+            <button class="qp-chip" data-cmd="hide" style="margin-left:auto;">${th("sc.hidePet")}</button>
           </div>
         `;
       } else if (activeTab === "play") {
@@ -3832,6 +3880,7 @@
             <span><span class="s-dot ${cdpConnected ? "on" : "off"}"></span>${cdpConnected ? th("sc.connectedVer", { v:appVersion }) : th("sc.disconnectedPort")}</span>
             <button class="qp-chip ${cdpConnected ? "" : "active"}" type="button" data-cmd="relaunch" ${relaunchPending ? "disabled" : ""}>${th(relaunchPending ? "relaunchingBtn" : "relaunchBtn")}</button>
           </div>
+          ${agyStartupRow()}
           <div class="qp-row" style="gap:6px;">
             <span style="white-space:nowrap;">${th("set.langLabel")}</span>
             <div class="qp-seg" style="flex-wrap:wrap;justify-content:flex-end;">
@@ -3888,6 +3937,9 @@
       }
 
       // Bind handlers
+      qpBody.querySelector("[data-agy-startup]")?.addEventListener("change", event => {
+        syncAgyStartup(event.target.checked);
+      });
       qpBody.querySelectorAll("[data-special]").forEach((btn) => btn.addEventListener("click", () => sendPetCmd("special", btn.dataset.special)));
       qpBody.querySelectorAll("[data-agv]").forEach((btn) => btn.addEventListener("click", () => runAgvShortcut(btn.dataset.agv, btn.dataset.label)));
       qpBody.querySelectorAll("[data-play]").forEach((btn) => btn.addEventListener("click", () => sendPetCmd("play", btn.dataset.play)));
@@ -4038,7 +4090,11 @@
     }
 
     document.querySelectorAll(".qp-tab").forEach((t) => {
-      t.addEventListener("click", () => { activeTab = t.dataset.tab; renderQuickPanel(); });
+      t.addEventListener("click", () => {
+        activeTab = t.dataset.tab;
+        if (activeTab === "settings") syncAgyStartup();
+        renderQuickPanel();
+      });
     });
     document.getElementById("qp-close").addEventListener("click", () => setPanelOpen(false));
 
@@ -4201,7 +4257,8 @@
     {
       fetch(`${BASE}/health`, { cache: "no-store" }).then((r) => r.json()).then((h) => {
         if (typeof h?.version === "string" && h.version) appVersion = h.version;
-        if (IS_PANEL_VIEW || panelOpen) renderQuickPanel();
+        windowsHost = h?.platform === "win32";
+        if (activeTab === "settings" && (IS_PANEL_VIEW || panelOpen)) syncAgyStartup();
         if (typeof h?.cdpConnected === "boolean") updateCdpUi(h.cdpConnected);
       }).catch(() => {});
     }

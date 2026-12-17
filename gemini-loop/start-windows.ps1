@@ -1,6 +1,7 @@
 ﻿param(
   [switch]$CompanionOnly,
-  [switch]$ForceRelaunch
+  [switch]$ForceRelaunch,
+  [string]$OpenAntigravity
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,23 +15,22 @@ $ErrLog = Join-Path $ScriptDir "companion.err.log"
 $Port = if ($env:HAKIMI_PORT) { $env:HAKIMI_PORT } else { "19829" }
 $HealthUrl = "http://127.0.0.1:$Port/health"
 
-# 1. Verify Node.js 22+
-$NodeCmd = Get-Command node.exe -ErrorAction SilentlyContinue
-if (-not $NodeCmd) {
-  $NodeCmd = Get-Command node -ErrorAction SilentlyContinue
-}
-if (-not $NodeCmd) {
-  Write-Host "[ERROR] 未检测到 Node.js，请先安装 Node.js 22+ (https://nodejs.org)" -ForegroundColor Red
-  exit 1
-}
-$NodeBin = $NodeCmd.Source
-$NodeVerRaw = (& $NodeBin -v).Trim()
-if ($NodeVerRaw -match '^v(\d+)\.') {
-  $Major = [int]$Matches[1]
-  if ($Major -lt 22) {
-    Write-Host "[ERROR] 当前 Node.js 版本为 $NodeVerRaw，需要 Node.js 22+ 以支持内置 WebSocket (https://nodejs.org)" -ForegroundColor Red
-    exit 1
+# An ordinary shortcut must open Agy even if the companion is unavailable.
+# Let the app focus an existing window without closing it or clearing its port.
+if ($OpenAntigravity) {
+  if ([IO.Path]::GetFileName($OpenAntigravity) -ne 'Antigravity.exe' -or
+      -not (Test-Path -LiteralPath $OpenAntigravity -PathType Leaf)) {
+    throw "Antigravity.exe not found."
   }
+  foreach ($key in 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY') {
+    if ($null -eq [Environment]::GetEnvironmentVariable($key, 'Process')) {
+      $value = [Environment]::GetEnvironmentVariable($key, 'User')
+      if ($value) { [Environment]::SetEnvironmentVariable($key, $value, 'Process') }
+    }
+  }
+  Start-Process -FilePath $OpenAntigravity -WorkingDirectory (Split-Path -Parent $OpenAntigravity) `
+    -ArgumentList '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0' -WindowStyle Normal
+  $CompanionOnly = $true
 }
 
 function Get-CompanionHealth {
@@ -41,9 +41,43 @@ function Get-CompanionHealth {
   }
 }
 
-# 2. Start loop-companion.mjs hidden in background if not running
+# The named handle exists only during a silent launch. Rapid clicks can still
+# focus Antigravity, but only the first launcher starts the background service.
+if ($CompanionOnly) {
+  $firstLaunch = $false
+  $launchGuard = [Threading.Mutex]::new($false, "Local\WallsPet-Companion-$Port", [ref]$firstLaunch)
+  if (-not $firstLaunch) { exit 0 }
+}
 $Health = Get-CompanionHealth
+if ($CompanionOnly -and $Health) { exit 0 }
+
+# Explorer may not have the Node.js runtime that is available in a developer shell.
+function Find-CompanionNode {
+  $node = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue
+  if ($node -and (& $node.Source -v) -match '^v(\d+)\.' -and [int]$Matches[1] -ge 22) {
+    return $node.Source
+  }
+  if (Get-Command Get-AppxPackage -ErrorAction SilentlyContinue) {
+    $packages = Get-AppxPackage -Name 'OpenAI.CodexPrimaryRuntime*' -ErrorAction SilentlyContinue |
+      Sort-Object { [version]$_.Version } -Descending
+    foreach ($package in $packages) {
+      $candidate = Join-Path $package.InstallLocation 'dependencies\node\bin\node.exe'
+      if ((Test-Path -LiteralPath $candidate) -and (& $candidate -v) -match '^v(\d+)\.' -and [int]$Matches[1] -ge 22) {
+        return $candidate
+      }
+    }
+  }
+}
+
+$NodeBin = Find-CompanionNode
+if (-not $NodeBin) {
+  Write-Host "[ERROR] 请先安装 Node.js 22+ (https://nodejs.org)" -ForegroundColor Red
+  exit 1
+}
+
+# Start the companion if it is not already running.
 if (-not $Health) {
+  $NodeVerRaw = (& $NodeBin -v).Trim()
   Write-Host "[StarPet] 启动主题与桌宠后台服务 (Node $NodeVerRaw)..." -ForegroundColor Cyan
   Start-Process -FilePath $NodeBin `
     -ArgumentList @("`"$CompanionJs`"") `
